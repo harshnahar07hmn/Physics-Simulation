@@ -11,6 +11,9 @@
 @media(max-width:900px){.layout{grid-template-columns:260px minmax(0,1fr);padding:10px;gap:10px}.metrics{grid-template-columns:repeat(2,1fr)}.split,.gait-layout{grid-template-columns:1fr}}@media(max-width:680px){.layout{grid-template-columns:1fr}.top{padding:12px}.sidebar{order:2}.stage{height:370px}.split{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
 [hidden]{display:none!important}#viewport{scroll-margin-top:8px}#gaitBar{border-top:1px solid var(--line);padding:9px 12px}#gaitBar strong{color:var(--accent)}.phasebar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.phasebar button{padding:7px 3px;font-size:11px}.presentation .gait-controls{display:none}
 .quick{display:none}.presentation .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;padding:12px;border-top:1px solid var(--line)}.quick input{width:100%;accent-color:var(--accent)}
+.studio{display:grid;gap:12px}.studioTabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:9px}.studioTabs button[aria-selected=true]{background:var(--accent);color:var(--accentInk)}.studioPanel{display:grid;gap:10px}.studioGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.studioGrid .control{padding:4px 0}.studioMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.studioMetrics .metric{padding:8px}.callout{border-left:3px solid var(--accent);padding:8px 10px;background:var(--raised);color:var(--muted);font-size:12px}.angleRow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.angleRow input{width:100%;accent-color:var(--accent)}.presentation .studioTabs{display:none}.presentation .studioPanel:not([data-panel=topple]){display:none}
+.presentation .layout{display:block;max-width:none;padding:8px}.presentation .stack{display:grid;gap:6px}.presentation .stack>section:not(#viewport):not(#engineeringStudio){display:none}.presentation #viewport .stage{height:calc(100vh - 230px);min-height:340px}.presentation #viewport .pad.sectionHead{padding:8px 12px}.presentation #engineeringStudio{padding:7px 12px;border:0;box-shadow:none}.presentation #engineeringStudio>.sectionHead{display:none}.presentation #engineeringStudio .studioPanel[data-panel=topple]{display:grid!important}.presentation #engineeringStudio .studioPanel[data-panel=topple] .callout{max-width:1000px}
+@media(max-width:680px){.studioGrid,.studioMetrics{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -24,7 +27,7 @@
 <details open><summary>Frame dimensions</summary><div id="geometry"></div><p class="hint">Overall height includes the grips. Raise it first to allow a higher handle setting.</p></details>
 <details><summary>Handles and wheels</summary><div id="hardware"></div></details>
 <details><summary>Mechanisms</summary><div class="toolbar"><button id="pin">Release pins</button><button id="latch">Release latch</button></div><div id="mechanism"></div><div class="row"><button id="foldFull">Fold</button><button id="openFull">Open</button></div><p class="hint" id="lockState"></p><svg id="lockDetail" viewBox="0 0 260 120" style="width:100%" aria-label="Height pin and folding latch schematic"></svg></details>
-<details><summary>Mass position</summary><div id="massControls"></div><p class="hint">Offsets shift the estimated frame centre of mass.</p></details>
+<details><summary>Movable ballast</summary><div id="massControls"></div><p class="hint">A ballast mass is placed at the entered frame coordinates. Its mass and position change the calculated frame centre of mass.</p></details>
 <details open><summary>Applied loads</summary><div id="loadControls"></div><p class="hint">Positive side is right. Positive forward points toward the wheels.</p></details>
 <details><summary>Scenarios</summary><div class="row"><button data-preset="standard">Standard</button><button data-preset="low">Lower</button><button data-preset="narrow">Narrow</button><button data-preset="tip">Tip</button></div></details>
 <div class="toolbar"><button id="reset">Reset all</button></div><p class="error" id="validation" role="status"></p>
@@ -50,6 +53,32 @@
 <div class="toolbar"><button id="sweep">Start force sweep</button><button id="capture">Capture result</button><button id="export">Export CSV</button><button id="clear">Clear</button></div>
 <div class="tablewrap"><table><thead><tr><th>Run</th><th>Height</th><th>Material</th><th>Side force</th><th>Margin</th></tr></thead><tbody id="runs"></tbody></table></div>
 </section>
+<section class="panel pad studio" id="engineeringStudio">
+<div class="sectionHead"><div><div class="eyebrow">Engineering analysis studio</div><h2>Explore the mechanics</h2></div><span class="hint">Model-based demonstrations</span></div>
+<div class="studioTabs" role="tablist" aria-label="Engineering analysis tools"><button role="tab" aria-selected="true" data-studio-tab="topple">Toppling</button><button role="tab" aria-selected="false" data-studio-tab="com">Centre of mass</button><button role="tab" aria-selected="false" data-studio-tab="xray">X-ray & assembly</button><button role="tab" aria-selected="false" data-studio-tab="auto">Auto adjust</button></div>
+<div class="studioPanel" data-panel="topple" role="tabpanel">
+ <div class="angleRow"><label for="tiltAngle"><strong id="tiltDirectionLabel">Tilt toward front</strong><input id="tiltAngle" type="range" min="0" max="35" step="0.5" value="0"></label><output id="tiltRead">0°</output></div>
+ <div class="row"><label class="hint" for="tiltDirection">Direction</label><select id="tiltDirection"><option value="front">Forward</option><option value="back">Backward</option><option value="right">Right</option><option value="left">Left</option></select><button id="tiltReset">Reset tilt</button><button id="tiltReplay">Replay demonstration</button></div>
+ <div class="studioMetrics"><div class="metric"><small>Projected COM</small><strong id="tiltProjection">—</strong></div><div class="metric"><small>Edge margin</small><strong id="tiltMargin">—</strong></div><div class="metric"><small>Stability</small><strong id="tiltStatus">Stable</strong></div></div>
+ <p class="callout" id="tiltExplain">The walker pivots around the selected support edge. The projection uses the model’s mass-weighted frame and applied-load centre of mass. Wheel braking and fixed contacts are assumed.</p>
+</div>
+<div class="studioPanel" data-panel="com" role="tabpanel" hidden>
+ <div class="studioMetrics"><div class="metric"><small>Frame COM x / y / z</small><strong id="frameComRead">—</strong></div><div class="metric"><small>Loaded system COM x / y / z</small><strong id="systemComRead">—</strong></div><div class="metric"><small>Ground projection</small><strong id="projectionRead">—</strong></div></div>
+ <div class="subpanel"><h3>COM and support margin</h3><svg id="comGraph" class="chart" viewBox="0 0 520 150" aria-label="Support margin graph against load position"></svg></div>
+ <p class="callout">Frame COM is computed from the modelled tube lengths, material density, 1.2 kg of fittings and the movable ballast below. Loaded system COM also includes the downward handle load at its selected lateral offset and handle reach. The live support margin includes horizontal forces.</p>
+ <div class="row"><button id="comReset">Reset ballast and load position</button></div>
+</div>
+<div class="studioPanel" data-panel="xray" role="tabpanel" hidden>
+ <div class="row"><button id="normalView" class="active">Normal view</button><button id="xrayView">X-ray view</button><button id="explodeView">Exploded assembly: off</button><button id="assemblyReset">Reset assembly</button></div>
+ <div class="angleRow"><label for="explodeAmount">Separation amount<input id="explodeAmount" type="range" min="0" max="100" step="1" value="55"></label><output id="explodeRead">55%</output></div>
+ <p class="callout" id="assemblyRead">Select an actual frame member, pin, handle, wheel or rear foot in the viewport to inspect it. X-ray reveals the existing telescopic inner tubes and mechanical connections.</p>
+</div>
+<div class="studioPanel" data-panel="auto" role="tabpanel" hidden>
+ <div class="row"><label for="demoStature">Demonstration user height (cm)</label><input id="demoStature" type="number" min="140" max="200" step="1" value="170"><label for="autoRatio">Height ratio</label><input id="autoRatio" type="number" min="0.45" max="0.58" step="0.01" value="0.50"><button id="autoAdjust" class="primary">Suggest and adjust</button><button id="autoReset">Reset to manual</button></div>
+ <div class="studioMetrics"><div class="metric"><small>Suggested handle height</small><strong id="autoHeightRead">—</strong></div><div class="metric"><small>Suggested overall height</small><strong id="autoOverallRead">—</strong></div><div class="metric"><small>Adjustment rule</small><strong id="autoRuleRead">0.50 × stature</strong></div></div>
+ <p class="callout" id="autoNote">The demonstration rule sets grip height to the selected fraction of entered stature, rounded to the nearest centimetre, then places overall height 6 cm above it. This is not a clinical fitting prescription.</p>
+</div>
+</section>
 <section class="panel pad">
 <div class="sectionHead"><div><div class="eyebrow">Assisted walking</div><h2>Gait laboratory</h2></div><span class="status" id="phaseBadge">Initial contact</span></div>
 <p class="hint" id="gaitRead">The viewport shows a coordinated treadmill cycle with articulated legs.</p>
@@ -71,14 +100,14 @@
 <div class="subpanel"><h3>Height and locks</h3><p>Release the height pins, slide the inner tubes, then engage the pins. The folding latch holds the side frames open. The static analysis pauses while either lock is released.</p></div>
 <div class="subpanel"><h3>Support and balance</h3><p>The four contacts form a polygon. The ground resultant must lie inside it for the idealized frame to remain in static contact. A negative edge margin indicates tipping in this model.</p></div>
 <div class="subpanel"><h3>Walking biomechanics</h3><p>Each foot alternates stance and swing. The model uses two segment inverse kinematics for knees and elbows, with heel and toe rotation during stance. Hands follow the handles within arm reach.</p></div>
-<div class="subpanel"><h3>Engineering assumptions</h3><p>Vertical forces and horizontal moments determine the ground resultant. Four contact reactions are not unique from equilibrium alone, so the model uses interpolation. The bending view uses a simplified cantilever estimate. Gait is illustrative and has no dynamic balance or clinical validation.</p></div>
+<div class="subpanel"><h3>Engineering assumptions</h3><p>Vertical forces and horizontal moments determine the ground resultant. Four contact reactions are not unique from equilibrium alone, so the model uses interpolation. The toppling demonstration pivots a rigid frame around one footprint edge and projects the mass-weighted resultant using its centre-of-mass height. Front wheel contacts are treated as fixed and braked; an unbraked walker may roll instead. The bending view is a simplified cantilever estimate. Gait is illustrative and has no dynamic balance or clinical validation.</p></div>
 <div class="subpanel"><h3>Research connection</h3><p>Thies et al. studied walking frame height and width in older users. Their measured walking stability includes the person and frame. This model estimates static frame mechanics. <a href="https://pubmed.ncbi.nlm.nih.gov/32987344/" target="_blank" rel="noopener">Read the paper abstract</a>.</p></div>
 </div></section>
 <section class="panel pad presentHide"><details><summary>Equations and limitations</summary><div class="learning">
 <p>Coordinates use metres, newtons and kilograms. The origin is the centre of the contact footprint. Front is positive y and up is positive z. Frame weight G acts at the estimated centre of mass (cx, cy, cz). The downward load P acts at lateral offset e and at y = −D/2 − R. Horizontal forces Fx and Fy act at handle height H.</p>
 <p>N = G + P. x = (G cx + P e + Fx H) / N. y = (G cy + P(−D/2 − R) + Fy H) / N. The margin is the minimum signed distance to the polygon edges. Reactions are interpolated between front and rear contacts and across the width at the resultant.</p>
-<p>Frame mass uses the sum of modeled tube lengths, tube cross section, reference density and 1.2 kg of fittings. The centre of mass uses tube midpoints and an assumed fittings centre. The bend estimate uses δ = FL³/(3EI), with F = |Fx|/4 and L = handle height. It assumes a single equivalent cantilever. Displayed bend is exaggerated.</p>
-<p>Level ground, fixed contact points, rigid static geometry and sufficient friction are assumed. Sliding, wheel dynamics, human forces during gait, joint strength and actual safety limits require separate validation. Dimensions describe the conceptual model.</p>
+<p>Frame mass uses the sum of modeled tube lengths, tube cross section, reference density, 1.2 kg of fittings and any movable ballast. Ballast position is included by a mass-weighted centroid. The loaded-system COM also includes the downward handle load at the selected reach and lateral offset. The bend estimate uses δ = FL³/(3EI), with F = |Fx|/4 and L = handle height. It assumes a single equivalent cantilever. Displayed bend is exaggerated.</p>
+<p>For the tilt demonstration, projected COM is rotated around the chosen support edge while the support polygon stays on level ground. This assumes rigid geometry, fixed contacts and locked/braked front wheels. Unbraked wheels can roll, and the model does not simulate that motion. Sliding, dynamic human forces, frame flex, joint strength and actual safety limits require separate validation. Dimensions describe the conceptual model and results are not experimentally validated.</p>
 </div></details></section>
 </div>
 </main>
@@ -106,9 +135,10 @@ const WalkerModel=(()=>{
   ['gripDiameter','Grip diameter',2.5,5,0.1,3.5,'cm','hardware'],
   ['wheel','Wheel diameter',10,25,0.5,15,'cm','hardware'],
   ['fold','Fold angle',0,90,1,0,'°','mechanism'],
-  ['comX','Lateral offset',-10,10,0.5,0,'cm','massControls'],
-  ['comY','Forward offset',-10,10,0.5,0,'cm','massControls'],
-  ['comZ','Vertical offset',-10,10,0.5,0,'cm','massControls'],
+  ['ballast','Ballast mass',0,10,0.5,0,'kg','massControls'],
+  ['ballastX','Ballast x',-30,30,1,0,'cm','massControls'],
+  ['ballastY','Ballast y',-30,30,1,0,'cm','massControls'],
+  ['ballastZ','Ballast z',5,100,1,35,'cm','massControls'],
   ['load','Downward load',0,350,5,100,'N','loadControls'],
   ['side','Lateral force',-100,100,1,15,'N','loadControls'],
   ['forward','Forward force',-100,100,1,0,'N','loadControls'],
@@ -223,12 +253,13 @@ const WalkerModel=(()=>{
    const mass=norm(sub(q.b,q.a))*area*p.density;
    tubeMass+=mass;weighted=add(weighted,mul(mix(q.a,q.b,.5),mass));
   }
-  const mass=tubeMass+1.2;
-  const com=mul(add(weighted,mul([0,0,.25],1.2)),1/mass);
-  const shifted=add(com,[s.comX/100,s.comY/100,s.comZ/100]);
+  const baseMass=tubeMass+1.2,baseWeighted=add(weighted,mul([0,0,.25],1.2));
+  const ballastMass=s.ballast,ballastPoint=[s.ballastX/100,s.ballastY/100,s.ballastZ/100];
+  const mass=baseMass+ballastMass;
+  const com=mul(add(baseWeighted,mul(ballastPoint,ballastMass)),1/mass);
   const G=mass*9.81,N=G+s.load,H=s.height/100;
-  const x=(G*shifted[0]+s.load*s.offset/100+s.side*H)/N;
-  const y=(G*shifted[1]+s.load*g.gy+s.forward*H)/N;
+  const x=(G*com[0]+s.load*s.offset/100+s.side*H)/N;
+  const y=(G*com[1]+s.load*g.gy+s.forward*H)/N;
   const polygon=[
    [-s.rearWidth/200,g.b],[s.rearWidth/200,g.b],
    [s.frontWidth/200,g.f],[-s.frontWidth/200,g.f]
@@ -241,7 +272,18 @@ const WalkerModel=(()=>{
   const half=(s.rearWidth*(1-t)+s.frontWidth*t)/200,side=clamp(x/half,-1,1);
   const reactions=g.contacts.map(c=>({...c,force:N*(c.end==='front'?t:1-t)*(1+c.side*side)/2}));
   const EI=p.E*1e9*I,deflection=Math.abs(s.side)/4*H**3/(3*EI);
-  return {mass,com:shifted,G,N,x,y,polygon,margin,reactions,EI,deflection,valid:margin>=-1e-9&&s.fold===0};
+  const payloadMass=s.load/9.81,loadPoint=[s.offset/100,g.gy,H];
+  const systemCom=mul(add(mul(com,mass),mul(loadPoint,payloadMass)),1/(mass+payloadMass||1));
+  return {mass,com,G,N,x,y,systemCom,polygon,margin,reactions,EI,deflection,valid:margin>=-1e-9&&s.fold===0};
+ }
+ function topple(s,analysis,g,direction,angle){
+  const points=analysis.polygon,edges={back:[0,1],right:[1,2],front:[2,3],left:[3,0]},sign={front:-1,back:1,right:1,left:-1}[direction]||-1;
+  const [ia,ib]=edges[direction]||edges.front,A=[...points[ia],0],B=[...points[ib],0],axis=unit(sub(B,A));
+  const a=rad(clamp(angle,0,35))*sign,c=Math.cos(a),sn=Math.sin(a),q=[analysis.x,analysis.y,analysis.systemCom[2]],v=sub(q,A);
+  const rotated=add(A,add(add(mul(v,c),mul(cross(axis,v),sn)),mul(axis,dot(axis,v)*(1-c))));
+  const x=rotated[0],y=rotated[1];
+  const signed=points.map((p,i)=>{const q=points[(i+1)%points.length],dx=q[0]-p[0],dy=q[1]-p[1];return (dx*(y-p[1])-dy*(x-p[0]))/Math.hypot(dx,dy)});
+  return {x,y,margin:Math.min(...signed),edge:points[ia],valid:Math.min(...signed)>=-1e-9&&s.fold===0};
  }
  function ik(a,target,l1,l2,bend){
   const v=sub(target,a),distance=norm(v),u=unit(v);
@@ -306,7 +348,7 @@ const WalkerModel=(()=>{
   });
   return {hip,torsoTop,shoulders,legs,arms,phase:phaseNames[phaseIndex(phase)],reachable:arms.every(a=>a.reachable)};
  }
- return {specs,materials,defaults,validate,geometry,analyze,gait,phaseNames,cuts,phaseIndex,rad,clamp,add,sub,mul,dot,cross,norm,unit,mix};
+ return {specs,materials,defaults,validate,geometry,analyze,topple,gait,phaseNames,cuts,phaseIndex,rad,clamp,add,sub,mul,dot,cross,norm,unit,mix};
 })();
 
 </script>
@@ -316,7 +358,7 @@ function createWalkerView(canvas,onSelect,invalidate){
  const {add,sub,mul,dot,cross,unit,norm,mix,clamp}=WalkerModel;
  const ctx=canvas.getContext('2d');
  const camera={az:.68,el:.34,zoom:1,pan:[0,0,0],ortho:false,name:'perspective'};
- let goal=null,drag=null,selected='',hitFaces=[],basis,scale,origin,W,H,lastScene='frame';
+ let goal=null,drag=null,selected='',hitFaces=[],basis,scale,origin,W,H,lastScene='frame',renderOpts={};
  const colors={
   metal:[155,185,201],grip:[48,65,78],dark:[48,61,73],lock:[232,175,65],
   wheel:[51,66,77],skin:[194,138,108],shirt:[31,128,148],pants:[53,78,107],
@@ -328,7 +370,23 @@ function createWalkerView(canvas,onSelect,invalidate){
   const right=[Math.cos(a),Math.sin(a),0],up=cross(n,right);
   basis={n,right,up};
  }
- function project(p){
+ function project(p,part=''){
+  if(part&&renderOpts.tiltAngle){
+   const a=renderOpts.tiltAngle*Math.PI/180*renderOpts.tiltSign,c=Math.cos(a),sn=Math.sin(a),v=sub(p,renderOpts.pivot);
+   p=add(renderOpts.pivot,add(add(mul(v,c),mul(cross(renderOpts.pivotAxis,v),sn)),mul(renderOpts.pivotAxis,dot(renderOpts.pivotAxis,v)*(1-c))));
+  }
+  if(part&&renderOpts.explode){
+   const sign=/Left/i.test(part)?-1:1,f=renderOpts.explode/100;
+   let off=[0,0,0];
+   if(/wheel/i.test(part))off=[sign*.18*f,.08*f,0];
+   else if(/grip|handle mount/i.test(part))off=[sign*.07*f,-.15*f,.04*f];
+   else if(/height pin/i.test(part))off=[sign*.14*f,0,-.04*f];
+   else if(/rubber foot/i.test(part))off=[sign*.04*f,0,-.12*f];
+   else if(/front leg|rear leg/i.test(part))off=[sign*.08*f,0,-.07*f];
+   else if(/crossbar/i.test(part))off=[0,0,.12*f];
+   else if(/side rail|brace|hinge|latch/i.test(part))off=[0,sign*.12*f,.04*f];
+   p=add(p,off);
+  }
   const q=sub(p,origin),z=dot(q,basis.n);
   const persp=camera.ortho?1:2.8/Math.max(1.1,2.8-z);
   return [W/2+dot(q,basis.right)*scale*persp,H*.53-dot(q,basis.up)*scale*persp,z];
@@ -344,8 +402,8 @@ function createWalkerView(canvas,onSelect,invalidate){
   const p=project(a),q=project(b);ctx.beginPath();ctx.setLineDash(dash);
   ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.setLineDash([]);
  }
- function label(p,t,color='#53d8c2'){
-  const a=project(p);ctx.font='600 11px system-ui';const w=ctx.measureText(t).width+10;
+ function label(p,t,color='#53d8c2',part=''){
+  const a=project(p,part);ctx.font='600 11px system-ui';const w=ctx.measureText(t).width+10;
   ctx.fillStyle='#10202de8';ctx.beginPath();ctx.roundRect(a[0]-w/2,a[1]-15,w,19,5);ctx.fill();
   ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText(t,a[0],a[1]-2);
  }
@@ -355,6 +413,8 @@ function createWalkerView(canvas,onSelect,invalidate){
  }
  function draw(s,g,analysis,opts={}){
   resize();setBasis();lastScene=opts.scene||'frame';
+  const support=[[-s.rearWidth/200,g.b],[s.rearWidth/200,g.b],[s.frontWidth/200,g.f],[-s.frontWidth/200,g.f]],edgeMap={back:[0,1],right:[1,2],front:[2,3],left:[3,0]},edge=edgeMap[opts.tiltDirection]||edgeMap.front,A=[...support[edge[0]],0],B=[...support[edge[1]],0];
+  renderOpts={...opts,pivot:A,pivotAxis:unit(sub(B,A)),tiltSign:({front:-1,back:1,right:1,left:-1}[opts.tiltDirection]||-1)};
   colors.metal=opts.material==='ss'?[178,191,200]:opts.material==='ms'?[114,143,160]:[155,185,201];
   const gaitScene=lastScene==='gait',pose=gaitScene?WalkerModel.gait(s,g,opts.phase||0):null;
   origin=add(gaitScene?[0,g.gy-.15,s.stature/200]:[0,0,s.overall/200],camera.pan);
@@ -393,11 +453,12 @@ function createWalkerView(canvas,onSelect,invalidate){
    return [p[0]+dx,p[1],p[2]];
   };
   function face(points,kind,part){
-   const pp=points.map(p=>project(bend(p))),n=unit(cross(sub(points[1],points[0]),sub(points[2],points[0])));
+   const pp=points.map(p=>project(bend(p),part)),n=unit(cross(sub(points[1],points[0]),sub(points[2],points[0])));
    const lum=clamp(.65+.31*Math.abs(dot(n,unit([-.4,-.6,1])))+.09*n[2],.48,1.15);
    const c=colors[kind]||colors.metal;
    const rgb=part===selected?[90,225,202]:c.map(v=>Math.round(clamp(v*lum,0,255)));
-   faces.push({p:pp,z:pp.reduce((a,q)=>a+q[2],0)/pp.length,color:'rgb('+rgb.join(',')+')',part});
+   const xr=opts.xrayAmount||0,alpha=/wheel/.test(part)?1-.66*xr:/front leg|rear leg|side rail|crossbar/.test(part)?1-.76*xr:1-.35*xr;
+   faces.push({p:pp,z:pp.reduce((a,q)=>a+q[2],0)/pp.length,color:'rgba('+rgb.join(',')+','+alpha+')',part});
   }
   function tube(a,b,r1,r2,kind,part,n=12){
    if(norm(sub(b,a))<1e-7)return;
@@ -492,6 +553,13 @@ function createWalkerView(canvas,onSelect,invalidate){
    ctx.beginPath();f.p.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
    ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle=f.color;ctx.lineWidth=.65;ctx.stroke();
   }
+  if(opts.explode>8){
+   const seen=new Set();
+   for(const q of g.pieces){
+    const key=q.part;if(seen.has(key)||/^Person/.test(key))continue;seen.add(key);
+    const p=q.c||q.a&&q.b&&mix(q.a,q.b,.5);if(p)label(p,key,'#d7f8f1',key);
+   }
+  }
   if(opts.guides&&!gaitScene&&s.fold===0){
    const guide=(a,b,text)=>{segment(a,b,'#5dd8c2',1,[4,4]);label(mix(a,b,.5),text)};
    const x=s.rearWidth/200+.11;
@@ -508,11 +576,17 @@ function createWalkerView(canvas,onSelect,invalidate){
    if(s.load>0)arrow([s.offset/100,g.gy,g.H+.18],[s.offset/100,g.gy,g.H],'#f4b85a','P '+s.load+' N');
    if(s.side!==0)arrow([0,g.gy,g.H],[s.side/100*.26,g.gy,g.H],'#f4b85a','Fx '+s.side+' N');
    if(s.forward!==0)arrow([0,g.gy,g.H],[0,g.gy+s.forward/100*.26,g.H],'#f4b85a','Fy '+s.forward+' N');
-   const c=project(analysis.com);ctx.beginPath();ctx.arc(c[0],c[1],5,0,Math.PI*2);ctx.fillStyle='#bb9cff';ctx.fill();label(analysis.com,'Frame COM','#d4bbff');
+   const c=project(analysis.com,'COM');ctx.beginPath();ctx.arc(c[0],c[1],5,0,Math.PI*2);ctx.fillStyle='#bb9cff';ctx.fill();label(analysis.com,'Frame COM','#d4bbff');
    if(analysis.valid&&!opts.unlocked)for(const r of analysis.reactions){
     const z=.035+Math.min(.20,r.force/analysis.N*.45);
     arrow([r.x,r.y,.005],[r.x,r.y,z],'#53d8c2',r.force.toFixed(0)+' N');
    }
+  }
+  if(opts.toppleProjection){
+   const q=project([opts.toppleProjection.x,opts.toppleProjection.y,.012]);
+   ctx.beginPath();ctx.arc(q[0],q[1],7,0,Math.PI*2);ctx.fillStyle=opts.toppleProjection.valid?'#f4b85a':'#f48084';ctx.fill();
+   ctx.setLineDash([5,4]);const m=project(analysis.systemCom,'COM');ctx.beginPath();ctx.moveTo(m[0],m[1]);ctx.lineTo(q[0],q[1]);ctx.strokeStyle='#f4b85a';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);
+   label([opts.toppleProjection.x,opts.toppleProjection.y,.012],'Projected COM',opts.toppleProjection.valid?'#f4b85a':'#f48084');
   }
   return pose;
  }
@@ -575,6 +649,8 @@ function createWalkerView(canvas,onSelect,invalidate){
 <script>
 (()=>{
  const M=WalkerModel,$=id=>document.getElementById(id),state=M.defaults();
+ let visualState={...state},transitionFrom=null,transitionStart=0,tiltAngle=0,tiltTarget=0,xrayTarget=0,xrayAmount=0,explodeTarget=0,explodeAmount=0;
+ let manualDimensions={height:state.height,overall:state.overall};
  let material='al',pinLocked=true,latchLocked=true,scene='frame',selected='',playing=false;
  let phase=0,travel=0,wheelTravel=0,spinning=false,foldTarget=null,sweep=null,sweepPeak=0,dirty=true,last=0,slow=false,priorPlayback=1,cameraLabel='';
  const records=[],controls=new Map(),quick=new Map(),fmt=n=>String(Number(n.toFixed(3)));
@@ -605,6 +681,7 @@ function createWalkerView(canvas,onSelect,invalidate){
   if(sweep!==null)stopSweep();
   if(id==='fold')foldTarget=null;
   if(id==='playback'&&slow){slow=false;$('slow').classList.remove('active')}
+  transitionFrom={...visualState};transitionStart=performance.now();
   Object.assign(state,next);
   if(id==='fold'&&state.fold>0)latchLocked=false;
   error('');sync(source==='number'?id:'');refresh();return true;
@@ -709,6 +786,7 @@ function createWalkerView(canvas,onSelect,invalidate){
    else description='Frame member · tube outside diameter '+state.tube+' mm. Material '+M.materials[material].name+'.';
   }
   $('partInfo').textContent=description;
+  $('assemblyRead').textContent=selected?selected+' — '+description+' Components shown are members of the active adjustable walker assembly.':'Select an actual frame member, pin, handle, wheel or rear foot in the viewport to inspect it. X-ray reveals the telescopic inner tubes and mechanical connections.';
  }
  function materials(){
   $('materials').innerHTML=Object.entries(M.materials).map(([k,m])=>{
@@ -716,6 +794,27 @@ function createWalkerView(canvas,onSelect,invalidate){
    return '<tr><td>'+m.name+(k===material?' ✓':'')+'</td><td>'+m.density+' kg/m³</td><td>'+m.E+' GPa</td><td>'+m.yield+' MPa</td><td>'+a.mass.toFixed(2)+' kg</td><td>'+a.EI.toFixed(0)+' N·m²</td></tr>';
   }).join('');
   document.querySelectorAll('[data-material]').forEach(b=>b.classList.toggle('active',b.dataset.material===material));
+ }
+ function updateStudio(){
+  const dir=$('tiltDirection').value,top=M.topple(state,analysis,geom,dir,tiltTarget),fmtCM=n=>(n*100).toFixed(1)+' cm';
+  $('tiltDirectionLabel').textContent='Tilt toward '+({front:'front',back:'back',right:'right',left:'left'}[dir]);
+  $('tiltRead').textContent=tiltTarget.toFixed(1)+'°';$('tiltProjection').textContent=fmtCM(top.x)+' / '+fmtCM(top.y);
+  $('tiltMargin').textContent=(top.margin*100).toFixed(1)+' cm';$('tiltStatus').textContent=top.margin<0?'Outside footprint':top.margin<.03?'Near edge':'Stable';
+  $('tiltStatus').style.color=top.margin<0?'var(--bad)':top.margin<.03?'var(--warn)':'var(--accent)';
+  $('tiltExplain').textContent=top.margin<0?'The projected resultant is outside the support polygon for this rigid, braked-wheel model. This is a static tipping threshold, not a prediction of a person’s fall.':'The projected resultant remains inside the support polygon for this rigid, braked-wheel model. Increase tilt to approach the selected support edge.';
+  $('tiltAngle').value=tiltTarget;
+  $('frameComRead').textContent=[...analysis.com].map(v=>fmtCM(v)).join(' / ');
+  $('systemComRead').textContent=[...analysis.systemCom].map(v=>fmtCM(v)).join(' / ');
+  $('projectionRead').textContent=fmtCM(analysis.x)+' / '+fmtCM(analysis.y)+' · '+(analysis.margin*100).toFixed(1)+' cm margin';
+  const samples=Array.from({length:31},(_,i)=>{const offset=-15+i;return [offset,M.analyze({...state,offset},material,geom).margin*100]});
+  const low=Math.min(-1,...samples.map(p=>p[1])),high=Math.max(1,...samples.map(p=>p[1]));
+  const xx=x=>42+(x+15)/30*460,yy=y=>120-(y-low)/(high-low)*100;
+  let graph=svgLine(42,15,42,120,'var(--line)')+svgLine(42,120,502,120,'var(--line)')+svgLine(42,yy(0),502,yy(0),'#f48084',1);
+  graph+='<polyline points="'+samples.map(([x,y])=>xx(x)+','+yy(y)).join(' ')+'" fill="none" stroke="#38bba7" stroke-width="2.5"/>';
+  graph+=circle(xx(state.offset),yy(analysis.margin*100),4,'#f4b85a')+svgText(42,140,'−15 cm load offset')+svgText(502,140,'+15 cm')+svgText(38,19,high.toFixed(1),'var(--muted)',10,'end')+svgText(38,120,low.toFixed(1),'var(--muted)',10,'end');
+  $('comGraph').innerHTML=graph;
+  const ratio=Math.max(.45,Math.min(.58,Number($('autoRatio').value)||.5)),suggested=Math.round(Number($('demoStature').value||170)*ratio);
+  $('autoHeightRead').textContent=fmt(suggested)+' cm';$('autoOverallRead').textContent=Math.max(65,suggested+6)+' cm';$('autoRuleRead').textContent=ratio.toFixed(2)+' × stature';
  }
  function gaitRead(){
   const name=M.phaseNames[M.phaseIndex(phase)];
@@ -756,7 +855,7 @@ function createWalkerView(canvas,onSelect,invalidate){
    svgText(47,116,pinLocked?'Pin engaged':'Pin released')+svgText(195,116,latchLocked?'Latch engaged':'Latch released');
   $('sweep').disabled=!ready();$('capture').disabled=!ready();
   $('bendInfo').textContent='Equivalent cantilever tip deflection under one quarter of the lateral force: '+(analysis.deflection*1000).toFixed(3)+' mm. View exaggerates bend up to 30×, capped at 12 cm.';
-  diagrams();materials();gaitRead();inspect();dirty=true;
+  diagrams();materials();gaitRead();inspect();updateStudio();dirty=true;
  }
  function stopSweep(){
   if(sweep===null)return;
@@ -786,16 +885,43 @@ function createWalkerView(canvas,onSelect,invalidate){
   a.href=url;a.download='walker-results.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
  function reset(){
-  stopSweep();playing=false;phase=0;travel=0;wheelTravel=0;spinning=false;foldTarget=null;slow=false;priorPlayback=1;
+  stopSweep();playing=false;phase=0;travel=0;wheelTravel=0;spinning=false;foldTarget=null;slow=false;priorPlayback=1;transitionFrom=null;visualState={...M.defaults()};tiltAngle=0;tiltTarget=0;xrayTarget=0;xrayAmount=0;explodeTarget=0;explodeAmount=0;manualDimensions={height:state.height,overall:state.overall};
   Object.assign(state,M.defaults());material='al';pinLocked=true;latchLocked=true;
   $('slow').classList.remove('active');$('spin').textContent='Spin wheels';setScene('frame');view.fit();sync();error('');refresh();
  }
  $('reset').onclick=reset;
  const presets={standard:{},low:{height:88,overall:94},narrow:{frontWidth:44,rearWidth:44},tip:{frontWidth:44,rearWidth:44,side:75}};
  document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
-  reset();Object.assign(state,presets[b.dataset.preset]);sync();refresh();
+  reset();transitionFrom={...visualState};transitionStart=performance.now();Object.assign(state,presets[b.dataset.preset]);sync();refresh();
  });
  document.querySelectorAll('[data-material]').forEach(b=>b.onclick=()=>{stopSweep();material=b.dataset.material;refresh()});
+ document.querySelectorAll('[data-studio-tab]').forEach(tab=>tab.onclick=()=>{
+  document.querySelectorAll('[data-studio-tab]').forEach(b=>b.setAttribute('aria-selected',String(b===tab)));
+  document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==tab.dataset.studioTab);
+ });
+ $('tiltDirection').onchange=()=>{if(scene!=='frame')setScene('frame');refresh();dirty=true};
+ $('tiltAngle').oninput=()=>{if(scene!=='frame')setScene('frame');tiltTarget=Number($('tiltAngle').value);refresh();dirty=true};
+ $('tiltReset').onclick=()=>{if(scene!=='frame')setScene('frame');tiltTarget=0;refresh();dirty=true};
+ $('tiltReplay').onclick=()=>{if(scene!=='frame')setScene('frame');tiltTarget=0;refresh();setTimeout(()=>{tiltTarget=35;refresh()},220)};
+ $('comReset').onclick=()=>{
+  for(const [id,v] of [['ballast',0],['ballastX',0],['ballastY',0],['ballastZ',35],['offset',0]])state[id]=v;
+  transitionFrom={...visualState};transitionStart=performance.now();sync();refresh();
+ };
+ $('normalView').onclick=()=>{xrayTarget=0;$('normalView').classList.add('active');$('xrayView').classList.remove('active');dirty=true};
+ $('xrayView').onclick=()=>{xrayTarget=1;$('xrayView').classList.add('active');$('normalView').classList.remove('active');dirty=true};
+ $('explodeView').onclick=()=>{explodeTarget=explodeTarget>0?0:Number($('explodeAmount').value);$('explodeView').textContent='Exploded assembly: '+(explodeTarget>0?'on':'off');dirty=true};
+ $('explodeAmount').oninput=()=>{$('explodeRead').textContent=$('explodeAmount').value+'%';if(explodeTarget>0){explodeTarget=Number($('explodeAmount').value);dirty=true}};
+ $('assemblyReset').onclick=()=>{xrayTarget=0;explodeTarget=0;$('explodeView').textContent='Exploded assembly: off';$('normalView').classList.add('active');$('xrayView').classList.remove('active');view.fit();dirty=true};
+ $('demoStature').oninput=()=>updateStudio();$('autoRatio').oninput=()=>updateStudio();
+ $('autoAdjust').onclick=()=>{
+  const stature=Number($('demoStature').value),ratio=Number($('autoRatio').value);
+  if(!Number.isFinite(stature)||stature<140||stature>200||!Number.isFinite(ratio)||ratio<.45||ratio>.58){$('autoNote').textContent='Enter a user height from 140 to 200 cm and a ratio from 0.45 to 0.58.';return}
+  manualDimensions={height:state.height,overall:state.overall};
+  const height=Math.round(stature*ratio),overall=Math.max(65,height+6);
+  transitionFrom={...visualState};transitionStart=performance.now();state.height=height;state.overall=overall;
+  sync();$('autoNote').textContent='Applied '+ratio.toFixed(2)+' × '+stature+' cm = '+height+' cm handle height, with 6 cm frame clearance. Manual settings can be restored below.';refresh();
+ };
+ $('autoReset').onclick=()=>{transitionFrom={...visualState};transitionStart=performance.now();Object.assign(state,manualDimensions);sync();refresh();$('autoNote').textContent='Restored the manual handle and overall height values.'};
  function setScene(name){
   if(scene===name)return;
   scene=name;$('sceneMode').textContent=name==='frame'?'Show gait scene':'Show frame scene';
@@ -847,6 +973,8 @@ function createWalkerView(canvas,onSelect,invalidate){
  $('present').onclick=()=>{
   const on=document.body.classList.toggle('presentation');
   $('present').textContent=on?'Exit presentation':'Presentation mode';dirty=true;
+  if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
+  else if(!on&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
  };
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('presentation'))$('present').click()});
  for(const id of ['grid','guides','vectors','deform'])$(id).onchange=()=>{dirty=true};
@@ -866,7 +994,7 @@ function createWalkerView(canvas,onSelect,invalidate){
    const delta=dt*140;
    state.fold=state.fold<foldTarget?Math.min(foldTarget,state.fold+delta):Math.max(foldTarget,state.fold-delta);
    if(state.fold===foldTarget)foldTarget=null;
-   sync();refresh();
+   visualState={...state};transitionFrom=null;sync();refresh();
   }
   if(playing){
    const elapsed=dt*state.playback;
@@ -877,11 +1005,21 @@ function createWalkerView(canvas,onSelect,invalidate){
   if(sweep!==null){
    sweep+=dt/5;
    if(sweep>=1){stopSweep();refresh()}else{
-    state.side=Math.round(sweepPeak*Math.sin(Math.PI*sweep));sync();refresh();
+    state.side=Math.round(sweepPeak*Math.sin(Math.PI*sweep));visualState.side=state.side;sync();refresh();
    }
   }
+  if(transitionFrom){
+   const u=Math.min(1,(t-transitionStart)/320),e=u*u*(3-2*u);
+   for(const [key,target] of Object.entries(state))visualState[key]=transitionFrom[key]+(target-transitionFrom[key])*e;
+   if(u>=1){visualState={...state};transitionFrom=null}else dirty=true;
+  }
+  if(Math.abs(tiltAngle-tiltTarget)>.03){tiltAngle+=(tiltTarget-tiltAngle)*(1-Math.exp(-dt*8));dirty=true}else tiltAngle=tiltTarget;
+  if(Math.abs(xrayAmount-xrayTarget)>.01){xrayAmount+=(xrayTarget-xrayAmount)*(1-Math.exp(-dt*9));dirty=true}else xrayAmount=xrayTarget;
+  if(Math.abs(explodeAmount-explodeTarget)>.01){explodeAmount+=(explodeTarget-explodeAmount)*(1-Math.exp(-dt*8));dirty=true}else explodeAmount=explodeTarget;
   if(dirty){
-   view.draw(state,geom,analysis,{scene,phase,travel,material,wheelTravel:travel+wheelTravel,unlocked:!ready(),grid:$('grid').checked,guides:$('guides').checked,vectors:$('vectors').checked,deform:$('deform').checked});
+   const drawGeom=M.geometry(visualState,{pin:pinLocked,latch:latchLocked}),drawAnalysis=M.analyze(visualState,material,drawGeom);
+   const topProjection=M.topple(visualState,drawAnalysis,drawGeom,$('tiltDirection').value,tiltAngle);
+   view.draw(visualState,drawGeom,drawAnalysis,{scene,phase,travel,material,wheelTravel:travel+wheelTravel,unlocked:!ready(),grid:$('grid').checked,guides:$('guides').checked,vectors:$('vectors').checked,deform:$('deform').checked,tiltAngle,tiltDirection:$('tiltDirection').value,toppleProjection:topProjection,xrayAmount,explode:explodeAmount});
    dirty=false;
   }
   requestAnimationFrame(frame);
